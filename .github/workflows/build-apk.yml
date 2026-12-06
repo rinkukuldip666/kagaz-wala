@@ -1,41 +1,53 @@
 name: Build APK
+
 on:
   push:
     branches: [ main ]
+  workflow_dispatch:
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: project/kagaz_wala
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
+
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.24.5'
-          channel: 'stable'
-      - name: Unzip and Build
+          channel: stable
+          cache: true
+
+      - name: Android aur iOS folder banao
         run: |
-          unzip -o kagaz_wala.zip -d project
-          PROJECT_DIR=$(dirname $(find project -name "pubspec.yaml" | head -n 1))
-          cd $PROJECT_DIR
-          flutter pub get
-          rm -rf android
-          flutter create . --project-name kagaz_wala --org com.koraput.kagazwala --platforms android
-          echo "--- Fixing compileSdk in local.properties ---"
-          cat android/local.properties
-          sed -i 's/flutter.compileSdkVersion=.*/flutter.compileSdkVersion=34/' android/local.properties
-          sed -i 's/flutter.targetSdkVersion=.*/flutter.targetSdkVersion=34/' android/local.properties
-          sed -i 's/flutter.minSdkVersion=.*/flutter.minSdkVersion=21/' android/local.properties
-          grep -q "flutter.compileSdkVersion" android/local.properties || echo "flutter.compileSdkVersion=34" >> android/local.properties
-          grep -q "flutter.targetSdkVersion" android/local.properties || echo "flutter.targetSdkVersion=34" >> android/local.properties
-          cat android/local.properties
-          flutter pub get
-          flutter build apk --release
-          mkdir -p $GITHUB_WORKSPACE/out
-          cp build/app/outputs/flutter-apk/app-release.apk $GITHUB_WORKSPACE/out/
+          if [ ! -d android ]; then
+            flutter create --platforms=android,ios --project-name kagaz_wala --org com.kagazwala _tmp_create
+            cp -r _tmp_create/android ./android
+            cp -r _tmp_create/ios ./ios
+            rm -rf _tmp_create
+          fi
+
+      - name: App ka naam
+        run: sed -i 's/android:label="[^"]*"/android:label="Kagaz Wala"/' android/app/src/main/AndroidManifest.xml
+
+      - run: flutter pub get
+
+      - name: Plugins ka compileSdk 34 karo
+        run: |
+          CACHE="${PUB_CACHE:-$HOME/.pub-cache}"
+          find "$CACHE/hosted" -path '*/android/build.gradle' -exec sed -i -E 's/compileSdk(Version)?[ =]+[0-9]+/compileSdk 34/' {} +
+          grep -rn "compileSdk" "$CACHE"/hosted/pub.dev/printing-*/android/build.gradle || true
+
+      - run: flutter build apk --release
+
       - uses: actions/upload-artifact@v4
         with:
-          name: kagaz-wala-apk
-          path: out/app-release.apk
+          name: Kagaz-Wala-APK
+          path: project/kagaz_wala/build/app/outputs/flutter-apk/app-release.apk
