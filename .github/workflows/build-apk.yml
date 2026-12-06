@@ -7,19 +7,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Unzip Project
-        run: |
-          unzip kagaz_wala.zip -d project
-          ls project
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.22.0'
-      - name: Build APK
-        working-directory: project
+      - name: Unzip and Build
         run: |
+          unzip -o kagaz_wala.zip -d project
+          echo "--- Files ---"
+          ls -R project | head -n 100
+          PROJECT_DIR=$(dirname $(find project -name "pubspec.yaml" | head -n 1))
+          echo "Found project at $PROJECT_DIR"
+          cd $PROJECT_DIR
           flutter pub get
           flutter build apk --release
+          mkdir -p $GITHUB_WORKSPACE/out
+          cp build/app/outputs/flutter-apk/app-release.apk $GITHUB_WORKSPACE/out/
       - uses: actions/upload-artifact@v4
         with:
           name: kagaz-wala-apk
-          path: project/build/app/outputs/flutter-apk/app-release.apk
+          path: out/app-release.apk
