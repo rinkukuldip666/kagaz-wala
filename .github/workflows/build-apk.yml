@@ -8,11 +8,14 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: project/kagaz_wala
     steps:
       - uses: actions/checkout@v4
+
+      - name: ZIP kholo
+        run: |
+          mkdir -p project
+          unzip -q kagaz_wala.zip -d project
+          ls project/kagaz_wala
 
       - uses: actions/setup-java@v4
         with:
@@ -26,6 +29,7 @@ jobs:
           cache: true
 
       - name: Android aur iOS folder banao
+        working-directory: project/kagaz_wala
         run: |
           if [ ! -d android ]; then
             flutter create --platforms=android,ios --project-name kagaz_wala --org com.kagazwala _tmp_create
@@ -35,17 +39,23 @@ jobs:
           fi
 
       - name: App ka naam
+        working-directory: project/kagaz_wala
         run: sed -i 's/android:label="[^"]*"/android:label="Kagaz Wala"/' android/app/src/main/AndroidManifest.xml
 
-      - run: flutter pub get
+      - name: Packages lo
+        working-directory: project/kagaz_wala
+        run: flutter pub get
 
       - name: Plugins ka compileSdk 34 karo
+        working-directory: project/kagaz_wala
         run: |
           CACHE="${PUB_CACHE:-$HOME/.pub-cache}"
           find "$CACHE/hosted" -path '*/android/build.gradle' -exec sed -i -E 's/compileSdk(Version)?[ =]+[0-9]+/compileSdk 34/' {} +
           grep -rn "compileSdk" "$CACHE"/hosted/pub.dev/printing-*/android/build.gradle || true
 
-      - run: flutter build apk --release
+      - name: APK banao
+        working-directory: project/kagaz_wala
+        run: flutter build apk --release
 
       - uses: actions/upload-artifact@v4
         with:
