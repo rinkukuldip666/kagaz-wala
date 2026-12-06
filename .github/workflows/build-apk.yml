@@ -9,15 +9,17 @@ jobs:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.22.0'
+          flutter-version: '3.24.5'
       - name: Unzip and Build
         run: |
           unzip -o kagaz_wala.zip -d project
-          echo "--- Files ---"
-          ls -R project | head -n 100
           PROJECT_DIR=$(dirname $(find project -name "pubspec.yaml" | head -n 1))
           echo "Found project at $PROJECT_DIR"
           cd $PROJECT_DIR
+          flutter pub get
+          echo "--- Fixing Android folder ---"
+          rm -rf android
+          flutter create . --project-name kagaz_wala --org com.koraput.kagazwala --platforms android
           flutter pub get
           flutter build apk --release
           mkdir -p $GITHUB_WORKSPACE/out
