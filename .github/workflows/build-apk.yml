@@ -23,6 +23,10 @@ jobs:
           flutter pub get
           rm -rf android
           flutter create . --project-name kagaz_wala --org com.koraput.kagazwala --platforms android
+          echo "--- Fixing SDK 30 -> 34 ---"
+          echo "flutter.compileSdkVersion=34" >> android/local.properties
+          echo "flutter.targetSdkVersion=34" >> android/local.properties
+          echo "flutter.minSdkVersion=21" >> android/local.properties
           flutter pub get
           flutter build apk --release
           mkdir -p $GITHUB_WORKSPACE/out
