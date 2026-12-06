@@ -7,17 +7,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.24.5'
+          channel: 'stable'
       - name: Unzip and Build
         run: |
           unzip -o kagaz_wala.zip -d project
           PROJECT_DIR=$(dirname $(find project -name "pubspec.yaml" | head -n 1))
-          echo "Found project at $PROJECT_DIR"
           cd $PROJECT_DIR
           flutter pub get
-          echo "--- Fixing Android folder ---"
           rm -rf android
           flutter create . --project-name kagaz_wala --org com.koraput.kagazwala --platforms android
           flutter pub get
